@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodOrder</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+    --green: #22c55e; --green-dark: #16a34a; --green-light: #dcfce7;
+    --white: #ffffff; --gray-50: #f9fafb; --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb; --gray-400: #9ca3af; --gray-600: #4b5563; --gray-800: #1f2937;
+    --red: #ef4444; --shadow: 0 2px 12px rgba(0,0,0,0.08); --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+    --radius: 14px; --radius-sm: 8px;
+}
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--gray-50); color: var(--gray-800); min-height: 100vh; }
+
+/* AUTH */
+#auth-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 60%, #f0fdf4 100%); }
+.auth-card { background: var(--white); border-radius: 20px; padding: 48px 40px; width: 380px; box-shadow: var(--shadow-lg); text-align: center; }
+.auth-logo { width: 64px; height: 64px; background: var(--green); border-radius: 18px; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 28px; }
+.auth-card h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+.auth-card p { color: var(--gray-400); font-size: 14px; margin-bottom: 32px; }
+.field { text-align: left; margin-bottom: 16px; }
+.field label { display: block; font-size: 13px; font-weight: 600; color: var(--gray-600); margin-bottom: 6px; }
+.field input { width: 100%; padding: 11px 14px; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm); font-size: 15px; outline: none; transition: border-color .2s; }
+.field input:focus { border-color: var(--green); }
+.auth-error { color: var(--red); font-size: 13px; margin-bottom: 12px; display: none; }
+
+/* BUTTONS */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 22px; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; border: none; transition: all .18s; }
+.btn-green { background: var(--green); color: #fff; }
+.btn-green:hover { background: var(--green-dark); }
+.btn-green:disabled { background: var(--gray-200); color: var(--gray-400); cursor: default; }
+.btn-outline { background: transparent; color: var(--green); border: 1.5px solid var(--green); }
+.btn-outline:hover { background: var(--green-light); }
+.btn-gray { background: var(--gray-100); color: var(--gray-800); }
+.btn-gray:hover { background: var(--gray-200); }
+.btn-full { width: 100%; }
+.btn-lg { padding: 15px 24px; font-size: 16px; border-radius: 12px; }
+
+/* LANG SWITCHER */
+.lang-switcher { display: flex; align-items: center; gap: 4px; background: var(--gray-100); border-radius: 20px; padding: 3px; }
+.lang-btn { padding: 4px 12px; border-radius: 16px; font-size: 12px; font-weight: 700; cursor: pointer; border: none; background: transparent; color: var(--gray-600); transition: all .18s; }
+.lang-btn.active { background: var(--white); color: var(--green); box-shadow: var(--shadow); }
+
+/* LAYOUT */
+#app { display: none; flex-direction: column; min-height: 100vh; }
+header { background: var(--white); border-bottom: 1px solid var(--gray-200); padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+.header-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+.header-logo-icon { width: 36px; height: 36px; background: var(--green); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.role-badge { background: var(--green-light); color: var(--green-dark); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+main { flex: 1; padding: 24px; max-width: 1100px; width: 100%; margin: 0 auto; }
+
+/* SCREENS */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* TABS */
+.tabs { display: flex; gap: 4px; background: var(--gray-100); border-radius: 10px; padding: 4px; margin-bottom: 24px; width: fit-content; flex-wrap: wrap; }
+.tab { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; background: transparent; color: var(--gray-600); transition: all .18s; white-space: nowrap; }
+.tab.active { background: var(--white); color: var(--green); box-shadow: var(--shadow); }
+
+/* FOOD GRID */
+.food-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; padding-bottom: 160px; }
+.food-card { background: var(--white); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); cursor: pointer; border: 2.5px solid transparent; transition: all .2s; position: relative; }
+.food-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.food-card.selected { border-color: var(--green); }
+.food-card-img { width: 100%; height: 130px; background: var(--gray-100); display: flex; align-items: center; justify-content: center; font-size: 48px; overflow: hidden; }
+.food-card-img img { width: 100%; height: 130px; object-fit: cover; }
+.food-card-body { padding: 12px; }
+.food-card-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.food-card-price { color: var(--green-dark); font-weight: 700; font-size: 15px; }
+.food-card-stock { color: var(--gray-400); font-size: 12px; margin-top: 2px; }
+.check-badge { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; background: var(--green); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .18s; }
+.food-card.selected .check-badge { opacity: 1; }
+
+/* QTY PANEL */
+.qty-panel { position: fixed; bottom: 72px; left: 0; right: 0; background: var(--white); border-top: 1px solid var(--gray-200); padding: 14px 24px; display: none; align-items: center; justify-content: space-between; gap: 16px; z-index: 90; box-shadow: 0 -4px 20px rgba(0,0,0,0.08); }
+.qty-panel.visible { display: flex; }
+.qty-info { flex: 1; }
+.qty-info-name { font-weight: 700; font-size: 15px; }
+.qty-info-price { color: var(--gray-400); font-size: 13px; }
+.qty-controls { display: flex; align-items: center; gap: 12px; }
+.qty-btn { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--green); background: transparent; color: var(--green); font-size: 20px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+.qty-btn:hover { background: var(--green); color: white; }
+.qty-num { font-size: 18px; font-weight: 700; min-width: 28px; text-align: center; }
+
+/* ORDER BAR */
+.order-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--white); border-top: 1px solid var(--gray-200); padding: 12px 24px; z-index: 89; }
+.order-bar-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 16px; }
+.order-summary { flex: 1; font-size: 14px; color: var(--gray-600); }
+.order-summary strong { color: var(--gray-800); font-size: 16px; }
+
+/* MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 200; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--white); border-radius: 20px; padding: 32px; width: 420px; max-width: 95vw; box-shadow: var(--shadow-lg); max-height: 90vh; overflow-y: auto; }
+.modal h2 { font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+
+/* ORDER NUMBER */
+.order-num-big { font-size: 72px; font-weight: 900; color: var(--green); letter-spacing: -2px; line-height: 1; margin: 20px 0 8px; }
+
+/* ADMIN / CASHIER CARDS */
+.order-list { display: flex; flex-direction: column; gap: 12px; }
+.order-item { background: var(--white); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 16px; cursor: pointer; transition: box-shadow .18s; }
+.order-item:hover { box-shadow: var(--shadow-lg); }
+.order-num-badge { min-width: 52px; height: 52px; background: var(--green-light); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: var(--green-dark); }
+.order-item-info { flex: 1; }
+.order-item-title { font-weight: 700; font-size: 15px; }
+.order-item-sub { color: var(--gray-400); font-size: 13px; margin-top: 2px; }
+.order-item-total { font-weight: 700; color: var(--green-dark); font-size: 16px; }
+.status-badge { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+.status-new { background: #fef9c3; color: #92400e; }
+.status-approved { background: var(--green-light); color: var(--green-dark); }
+.status-waiting { background: #dbeafe; color: #1d4ed8; }
+
+/* ADD PRODUCT */
+.form-row { margin-bottom: 16px; }
+.form-row label { display: block; font-size: 13px; font-weight: 600; color: var(--gray-600); margin-bottom: 6px; }
+.form-row input { width: 100%; padding: 10px 14px; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm); font-size: 15px; outline: none; transition: border-color .2s; }
+.form-row input:focus { border-color: var(--green); }
+.photo-preview { width: 100%; height: 140px; background: var(--gray-100); border-radius: var(--radius-sm); margin-bottom: 8px; display: flex; align-items: center; justify-content: center; font-size: 40px; overflow: hidden; cursor: pointer; border: 2px dashed var(--gray-200); transition: border-color .2s; }
+.photo-preview:hover { border-color: var(--green); }
+.photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+/* DETAIL */
+.detail-items { background: var(--gray-50); border-radius: 10px; padding: 12px; margin: 12px 0; }
+.detail-item-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--gray-200); font-size: 14px; }
+.detail-item-row:last-child { border-bottom: none; }
+
+/* CASHIER */
+.search-box { display: flex; gap: 8px; margin-bottom: 20px; }
+.search-box input { flex: 1; padding: 11px 16px; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm); font-size: 15px; outline: none; transition: border-color .2s; }
+.search-box input:focus { border-color: var(--green); }
+
+/* MISC */
+.section-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; color: var(--gray-800); }
+.empty-state { text-align: center; padding: 60px 20px; color: var(--gray-400); }
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state p { font-size: 15px; }
+.fab { position: fixed; bottom: 24px; right: 24px; width: 52px; height: 52px; border-radius: 50%; background: var(--green); color: white; border: none; font-size: 26px; cursor: pointer; box-shadow: 0 4px 16px rgba(34,197,94,.4); display: none; align-items: center; justify-content: center; transition: all .18s; z-index: 88; }
+.fab:hover { background: var(--green-dark); transform: scale(1.08); }
+.toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: var(--gray-800); color: white; padding: 12px 24px; border-radius: 30px; font-size: 14px; font-weight: 600; z-index: 999; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+.toast.show { opacity: 1; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { width: 22px; height: 22px; border: 3px solid rgba(255,255,255,.4); border-top-color: white; border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+
+@media (max-width: 600px) {
+    main { padding: 16px; }
+    .food-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    header { padding: 0 16px; }
+    .auth-card { padding: 32px 20px; width: 95vw; }
+    .header-right { gap: 6px; }
+    .lang-btn { padding: 4px 8px; font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+<div class="auth-card">
+    <div class="auth-logo">🍽️</div>
+    <h1>FoodOrder</h1>
+    <p id="auth-subtitle"></p>
+    <div class="field"><label id="lbl-email"></label><input type="email" id="login-email" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="field"><label id="lbl-pass"></label><input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="auth-error" id="auth-error"></div>
+    <button class="btn btn-green btn-full btn-lg" onclick="doLogin()" id="btn-login"></button>
+    <button class="btn btn-outline btn-full" style="margin-top:10px" onclick="showPublicMenu()" id="btn-public-menu"></button>
+    <div style="margin-top:16px;display:flex;justify-content:center;">
+        <div class="lang-switcher">
+            <button class="lang-btn" id="lang-ru-auth" onclick="setLang('ru')">RU</button>
+            <button class="lang-btn" id="lang-tj-auth" onclick="setLang('tj')">ТҶ</button>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- APP -->
+<div id="app">
+<header>
+    <div class="header-logo"><div class="header-logo-icon">🍽️</div>FoodOrder</div>
+    <div class="header-right">
+        <div class="lang-switcher">
+            <button class="lang-btn" id="lang-ru-app" onclick="setLang('ru')">RU</button>
+            <button class="lang-btn" id="lang-tj-app" onclick="setLang('tj')">ТҶ</button>
+        </div>
+        <span class="role-badge" id="role-label"></span>
+        <button class="btn btn-gray" id="btn-exit" style="padding:7px 14px;font-size:13px" onclick="logout()"></button>
+    </div>
+</header>
+<main>
+    <!-- USER -->
+    <div class="screen" id="screen-user">
+        <div class="food-grid" id="food-grid"></div>
+    </div>
+    <!-- ADMIN -->
+    <div class="screen" id="screen-admin">
+        <div class="tabs">
+            <button class="tab active" onclick="adminTab('orders')" id="tab-orders"></button>
+            <button class="tab" onclick="adminTab('inprogress')" id="tab-inprogress"></button>
+            <button class="tab" onclick="adminTab('waiting')" id="tab-waiting"></button>
+            <button class="tab" onclick="adminTab('menu')" id="tab-menu"></button>
+        </div>
+        <div id="admin-orders-panel"><p class="section-title" id="title-new-orders"></p><div class="order-list" id="admin-orders-list"></div></div>
+        <div id="admin-inprogress-panel" style="display:none"><p class="section-title" id="title-inprogress"></p><div class="order-list" id="admin-inprogress-list"></div></div>
+        <div id="admin-waiting-panel" style="display:none"><p class="section-title" id="title-waiting-pay"></p><div class="order-list" id="admin-waiting-list"></div></div>
+        <div id="admin-menu-panel" style="display:none"><p class="section-title" id="title-menu-manage"></p><div class="order-list" id="admin-menu-list"></div></div>
+    </div>
+    <!-- CASHIER -->
+    <div class="screen" id="screen-cashier">
+        <p class="section-title" id="title-cashier"></p>
+        <div class="search-box">
+            <input type="number" id="cashier-search" placeholder="">
+            <button class="btn btn-green" onclick="cashierSearch()" id="btn-search">🔍</button>
+        </div>
+        <div class="order-list" id="cashier-list"></div>
+    </div>
+</main>
+</div>
+
+<!-- QTY PANEL -->
+<div class="qty-panel" id="qty-panel">
+    <div class="qty-info">
+        <div class="qty-info-name" id="qty-name"></div>
+        <div class="qty-info-price" id="qty-price-label"></div>
+    </div>
+    <div class="qty-controls">
+        <button class="qty-btn" onclick="changeQty(-1)">−</button>
+        <span class="qty-num" id="qty-num">1</span>
+        <button class="qty-btn" onclick="changeQty(1)">+</button>
+    </div>
+    <button class="btn btn-green" onclick="confirmQty()" id="btn-add-qty" style="padding:10px 18px;font-size:14px;border-radius:10px;flex-shrink:0"></button>
+</div>
+
+<!-- ORDER BAR -->
+<div class="order-bar" id="order-bar" style="display:none">
+    <div class="order-bar-inner">
+        <div class="order-summary" id="order-summary-text"></div>
+        <button class="btn btn-green btn-lg" onclick="openOrderConfirm()" id="btn-place-order"></button>
+    </div>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="fab-add" onclick="openAddProduct()">＋</button>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-confirm">
+    <div class="modal">
+        <h2 id="modal-confirm-title"></h2>
+        <div id="confirm-items"></div>
+        <div style="margin-top:12px;font-size:16px;font-weight:700" id="confirm-total-row"></div>
+        <p style="color:var(--gray-400);font-size:13px;margin-top:8px" id="confirm-cash-note"></p>
+        <div class="modal-actions">
+            <button class="btn btn-gray" onclick="closeModal('modal-confirm')" id="btn-cancel-confirm"></button>
+            <button class="btn btn-green" onclick="placeOrder()" id="btn-do-order"></button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-number">
+    <div class="modal" style="text-align:center">
+        <div style="font-size:40px">🎉</div>
+        <h2 style="margin-top:8px" id="modal-number-title"></h2>
+        <div class="order-num-big" id="modal-num-display"></div>
+        <p style="color:var(--gray-600);font-size:15px;margin-bottom:32px" id="modal-number-desc"></p>
+        <button class="btn btn-green btn-full btn-lg" onclick="closeModal('modal-number');resetUserOrder()" id="btn-got-it"></button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-order-detail">
+    <div class="modal">
+        <h2 id="detail-title"></h2>
+        <div id="detail-body"></div>
+        <div class="modal-actions" id="detail-actions"></div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-product">
+    <div class="modal">
+        <h2 id="modal-add-title"></h2>
+        <div class="photo-preview" id="photo-preview" onclick="document.getElementById('photo-input').click()">📷</div>
+        <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="previewPhoto(this)">
+        <div class="form-row"><label id="lbl-prod-name"></label><input type="text" id="prod-name"></div>
+        <div class="form-row"><label id="lbl-prod-price"></label><input type="number" id="prod-price" placeholder="15000"></div>
+        <div class="form-row"><label id="lbl-prod-qty"></label><input type="number" id="prod-qty" placeholder="50"></div>
+        <div class="modal-actions">
+            <button class="btn btn-gray" onclick="closeModal('modal-add-product')" id="btn-cancel-add"></button>
+            <button class="btn btn-green" onclick="publishProduct()" id="btn-publish"></button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal-cashier-detail">
+    <div class="modal">
+        <h2 id="cashier-detail-title"></h2>
+        <div id="cashier-detail-body"></div>
+        <div class="modal-actions">
+            <button class="btn btn-gray" onclick="closeModal('modal-cashier-detail')" id="btn-close-cashier"></button>
+            <button class="btn btn-green" id="cashier-pay-btn"></button>
+        </div>
+    </div>
+</div>
+
+<!-- Add portions modal -->
+<div class="modal-overlay" id="modal-add-portions">
+    <div class="modal">
+        <h2 id="modal-portions-title"></h2>
+        <div id="portions-product-info" style="background:var(--gray-50);border-radius:10px;padding:14px;margin-bottom:16px;font-size:15px;"></div>
+        <div class="form-row"><label id="lbl-add-portions"></label><input type="number" id="input-add-portions" min="1" placeholder="100"></div>
+        <div class="modal-actions">
+            <button class="btn btn-gray" onclick="closeModal('modal-add-portions')" id="btn-cancel-portions"></button>
+            <button class="btn btn-green" onclick="confirmAddPortions()" id="btn-confirm-portions"></button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========== TRANSLATIONS ========== */
+const T = {
+  ru: {
+    authSubtitle:     'Войдите для управления заказами',
+    lblEmail:         'Email',
+    lblPass:          'Пароль',
+    authError:        'Неверный email или пароль',
+    btnLogin:         'Войти',
+    btnPublicMenu:    '🍽️ Смотреть меню и заказать',
+    roleAdmin:        'Администратор',
+    roleCashier:      'Кассир',
+    roleGuest:        'Гость',
+    btnExit:          'Выйти',
+    btnBack:          '← Назад',
+    tabOrders:        '📋 Заказы',
+    tabInProgress:    '⚙️ В процессе',
+    tabWaiting:       '⏳ Ожидание',
+    titleNewOrders:   'Новые заказы',
+    titleInProgress:  'В процессе',
+    titleWaitingPay:  'Ожидание оплаты',
+    titleCashier:     'Заказы в ожидании',
+    searchPlaceholder:'Введите номер заказа...',
+    btnSearch:        '🔍 Найти',
+    perPortion:       'сум за порцию',
+    btnAddQty:        '✓ Добавить',
+    selectedPos:      'Выбрано:',
+    positions:        'позиций',
+    btnPlaceOrder:    '✅ Оформить заказ',
+    confirmTitle:     'Подтверждение заказа',
+    total:            'Итого:',
+    cashNote:         '💵 Оплата наличными при получении',
+    btnCancel:        'Отмена',
+    btnDoOrder:       'Оформить',
+    orderAccepted:    'Заказ принят!',
+    numberDesc:       'Запомните номер своего заказа.\nНазовите его кассиру при оплате.',
+    btnGotIt:         'Понятно',
+    addProduct:       'Добавить продукт',
+    lblProdName:      'Название',
+    lblProdPrice:     'Цена (сум)',
+    lblProdQty:       'Количество (порций)',
+    btnPublish:       '📢 Опубликовать',
+    btnClose:         'Закрыть',
+    btnPaid:          '💵 Оплачено',
+    btnApprove:       '✅ Одобрить',
+    btnDone:          '📦 Оформлено',
+    statusNew:        'Новый',
+    statusApproved:   'Одобрен',
+    statusWaiting:    'Ожидание',
+    emptyMenu:        'Меню пока пусто',
+    emptyOrders:      'Нет заказов',
+    emptyCashier:     'Нет заказов в ожидании',
+    orderNotFound:    'Заказ не найден',
+    toastApproved:    'Заказ одобрен',
+    toastWaiting:     'Заказ отправлен в ожидание',
+    toastPublished:   '✅ Продукт опубликован!',
+    toastPaid:        '💵 Оплата принята',
+    toastFillAll:     '⚠️ Заполните все поля',
+    orderNum:         'Заказ #',
+    toPay:            'К оплате:',
+    left:             'Осталось:',
+    portions:         'порц.',
+    posCount:         'позиций',
+    sum:              'сум',
+    tabMenu:          '🍽️ Меню',
+    titleMenuManage:  'Управление меню',
+    btnDelete:        '🗑️ Удалить',
+    btnAddPortions:   '➕ Добавить порции',
+    confirmDelete:    'Удалить товар?',
+    deleteDesc:       'Этот товар будет удалён из меню.',
+    btnConfirmDel:    'Удалить',
+    addPortionsTitle: 'Добавить порции',
+    lblAddPortions:   'Сколько порций добавить',
+    btnConfirmPort:   'Добавить',
+    currentQty:       'Сейчас:',
+    willBe:           'Станет:',
+    toastDeleted:     '🗑️ Товар удалён',
+    toastPortionsAdded: '✅ Порции добавлены',
+  },
+  tj: {
+    authSubtitle:     'Барои идоракунии фармоишҳо ворид шавед',
+    lblEmail:         'Почтаи электронӣ',
+    lblPass:          'Рамз',
+    authError:        'Почта ё рамз нодуруст аст',
+    btnLogin:         'Даромадан',
+    btnPublicMenu:    '🍽️ Меню ва фармоиш додан',
+    roleAdmin:        'Маъмур',
+    roleCashier:      'Кассир',
+    roleGuest:        'Меҳмон',
+    btnExit:          'Баромадан',
+    btnBack:          '← Бозгашт',
+    tabOrders:        '📋 Фармоишҳо',
+    tabInProgress:    '⚙️ Дар раванд',
+    tabWaiting:       '⏳ Интизорӣ',
+    titleNewOrders:   'Фармоишҳои нав',
+    titleInProgress:  'Дар раванд',
+    titleWaitingPay:  'Интизори пардохт',
+    titleCashier:     'Фармоишҳои интизорӣ',
+    searchPlaceholder:'Рақами фармоишро ворид кунед...',
+    btnSearch:        '🔍 Ёфтан',
+    perPortion:       'сӯм барои як порция',
+    btnAddQty:        '✓ Илова кардан',
+    selectedPos:      'Интихоб шуд:',
+    positions:        'мавқеъ',
+    btnPlaceOrder:    '✅ Фармоиш додан',
+    confirmTitle:     'Тасдиқи фармоиш',
+    total:            'Ҳамагӣ:',
+    cashNote:         '💵 Пардохт бо пул ҳангоми гирифтан',
+    btnCancel:        'Бекор кардан',
+    btnDoOrder:       'Фармоиш додан',
+    orderAccepted:    'Фармоиш қабул шуд!',
+    numberDesc:       'Рақами фармоиши худро дар хотир нигоҳ доред.\nОнро ба кассир ҳангоми пардохт бигӯед.',
+    btnGotIt:         'Фаҳмидам',
+    addProduct:       'Маҳсулот илова кардан',
+    lblProdName:      'Ном',
+    lblProdPrice:     'Нарх (сӯм)',
+    lblProdQty:       'Миқдор (порция)',
+    btnPublish:       '📢 Нашр кардан',
+    btnClose:         'Пӯшидан',
+    btnPaid:          '💵 Пардохт шуд',
+    btnApprove:       '✅ Тасдиқ кардан',
+    btnDone:          '📦 Расмӣ шуд',
+    statusNew:        'Нав',
+    statusApproved:   'Тасдиқ шуд',
+    statusWaiting:    'Интизорӣ',
+    emptyMenu:        'Меню ҳанӯз холӣ аст',
+    emptyOrders:      'Фармоише нест',
+    emptyCashier:     'Фармоише дар интизорӣ нест',
+    orderNotFound:    'Фармоиш ёфт нашуд',
+    toastApproved:    'Фармоиш тасдиқ шуд',
+    toastWaiting:     'Фармоиш ба интизорӣ фиристода шуд',
+    toastPublished:   '✅ Маҳсулот нашр шуд!',
+    toastPaid:        '💵 Пардохт қабул шуд',
+    toastFillAll:     '⚠️ Ҳама майдонҳоро пур кунед',
+    orderNum:         'Фармоиш #',
+    toPay:            'Барои пардохт:',
+    left:             'Боқӣ:',
+    portions:         'порция',
+    posCount:         'мавқеъ',
+    sum:              'сӯм',
+    tabMenu:          '🍽️ Меню',
+    titleMenuManage:  'Идоракунии меню',
+    btnDelete:        '🗑️ Нест кардан',
+    btnAddPortions:   '➕ Порция илова кардан',
+    confirmDelete:    'Маҳсулотро нест кунем?',
+    deleteDesc:       'Ин маҳсулот аз меню хориҷ карда мешавад.',
+    btnConfirmDel:    'Нест кардан',
+    addPortionsTitle: 'Порция илова кардан',
+    lblAddPortions:   'Чанд порция илова мешавад',
+    btnConfirmPort:   'Илова кардан',
+    currentQty:       'Ҳоло:',
+    willBe:           'Мешавад:',
+    toastDeleted:     '🗑️ Маҳсулот нест шуд',
+    toastPortionsAdded: '✅ Порцияҳо илова шуданд',
+  }
+};
+
+/* ========== STATE ========== */
+const ACCOUNTS = {
+  'adminlog@gmail.com': { pass: 'accountadm', role: 'admin' },
+  'kasalog@gmail.com':  { pass: 'kasir22',    role: 'cashier' }
+};
+let currentUser = null;
+let lang = localStorage.getItem('fo_lang') || 'ru';
+let products = JSON.parse(localStorage.getItem('fo_products') || '[]');
+let orders   = JSON.parse(localStorage.getItem('fo_orders')   || '[]');
+let cart = {};
+let activeProductId = null;
+
+/* ========== LANG ========== */
+function t(key) { return T[lang][key] || T['ru'][key] || key; }
+
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('fo_lang', l);
+  applyLang();
+}
+
+function applyLang() {
+  // Lang buttons
+  ['ru','tj'].forEach(l => {
+    const active = l === lang;
+    document.querySelectorAll(`.lang-btn`).forEach(btn => {
+      if ((l === 'ru' && btn.textContent === 'RU') || (l === 'tj' && btn.textContent === 'ТҶ')) {
+        btn.classList.toggle('active', active);
+      }
+    });
+  });
+
+  // Auth screen
+  setText('auth-subtitle',     t('authSubtitle'));
+  setText('lbl-email',         t('lblEmail'));
+  setText('lbl-pass',          t('lblPass'));
+  setText('auth-error',        t('authError'));
+  setText('btn-login',         t('btnLogin'));
+  setText('btn-public-menu',   t('btnPublicMenu'));
+  setAttr('login-email', 'placeholder', 'email@mail.com');
+  setAttr('cashier-search', 'placeholder', t('searchPlaceholder'));
+
+  // Header
+  setText('btn-exit', currentUser ? t('btnExit') : t('btnBack'));
+  if (currentUser) {
+    setText('role-label', currentUser.role === 'admin' ? t('roleAdmin') : t('roleCashier'));
+  }
+
+  // Tabs
+  const tabs = document.querySelectorAll('.tab');
+  if (tabs[0]) tabs[0].textContent = t('tabOrders');
+  if (tabs[1]) tabs[1].textContent = t('tabInProgress');
+  if (tabs[2]) tabs[2].textContent = t('tabWaiting');
+
+  setText('title-new-orders',  t('titleNewOrders'));
+  setText('title-inprogress',  t('titleInProgress'));
+  setText('title-waiting-pay', t('titleWaitingPay'));
+  setText('title-cashier',     t('titleCashier'));
+  setText('btn-search',        t('btnSearch'));
+  setText('btn-add-qty',       t('btnAddQty'));
+  setText('btn-place-order',   t('btnPlaceOrder'));
+
+  // Modals static text
+  setText('modal-confirm-title', t('confirmTitle'));
+  setText('confirm-cash-note',   t('cashNote'));
+  setText('btn-cancel-confirm',  t('btnCancel'));
+  setText('btn-do-order',        t('btnDoOrder'));
+  setText('modal-number-title',  t('orderAccepted'));
+  setText('btn-got-it',          t('btnGotIt'));
+  setText('modal-add-title',     t('addProduct'));
+  setText('lbl-prod-name',       t('lblProdName'));
+  setText('lbl-prod-price',      t('lblProdPrice'));
+  setText('lbl-prod-qty',        t('lblProdQty'));
+  setText('btn-cancel-add',      t('btnCancel'));
+  setText('btn-publish',         t('btnPublish'));
+  setText('btn-close-cashier',   t('btnClose'));
+  setText('cashier-pay-btn',     t('btnPaid'));
+
+  // Re-render dynamic lists if visible
+  if (document.getElementById('screen-user').classList.contains('active')) renderFoodGrid();
+  if (document.getElementById('screen-admin').classList.contains('active')) renderAdminOrders();
+  if (document.getElementById('screen-cashier').classList.contains('active')) renderCashierList(document.getElementById('cashier-search').value.trim() || null);
+  updateOrderBar();
+
+  // Number modal desc
+  const nd = document.getElementById('modal-number-desc');
+  if (nd) nd.innerHTML = t('numberDesc').replace('\n', '<br>');
+}
+
+function setText(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; }
+function setAttr(id, attr, val) { const el = document.getElementById(id); if (el) el.setAttribute(attr, val); }
+
+/* ========== AUTH ========== */
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const pass  = document.getElementById('login-pass').value;
+  const acc   = ACCOUNTS[email];
+  const errEl = document.getElementById('auth-error');
+  if (!acc || acc.pass !== pass) { errEl.style.display = 'block'; return; }
+  errEl.style.display = 'none';
+  currentUser = { email, role: acc.role };
+  showApp();
+}
+
+function showApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('role-label').textContent = currentUser.role === 'admin' ? t('roleAdmin') : t('roleCashier');
+  document.getElementById('btn-exit').textContent = t('btnExit');
+  document.getElementById('btn-exit').onclick = logout;
+  ['screen-user','screen-admin','screen-cashier'].forEach(s => document.getElementById(s).classList.remove('active'));
+  document.getElementById('qty-panel').classList.remove('visible');
+  document.getElementById('order-bar').style.display = 'none';
+  document.getElementById('fab-add').style.display = 'none';
+  if (currentUser.role === 'admin') {
+    document.getElementById('screen-admin').classList.add('active');
+    document.getElementById('fab-add').style.display = 'flex';
+    renderAdminOrders();
+  } else {
+    document.getElementById('screen-cashier').classList.add('active');
+    renderCashierList();
+  }
+  applyLang();
+}
+
+function logout() {
+  currentUser = null; cart = {}; activeProductId = null;
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-pass').value = '';
+  applyLang();
+}
+
+function showPublicMenu() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('role-label').textContent = t('roleGuest');
+  document.getElementById('role-label').style.background = '#f3f4f6';
+  document.getElementById('role-label').style.color = '#6b7280';
+  document.getElementById('btn-exit').textContent = t('btnBack');
+  document.getElementById('btn-exit').onclick = goBack;
+  document.getElementById('screen-user').classList.add('active');
+  document.getElementById('fab-add').style.display = 'none';
+  products = JSON.parse(localStorage.getItem('fo_products') || '[]');
+  renderFoodGrid();
+  applyLang();
+}
+
+function goBack() {
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('btn-exit').onclick = logout;
+  document.getElementById('role-label').style.background = '';
+  document.getElementById('role-label').style.color = '';
+  document.getElementById('screen-user').classList.remove('active');
+  cart = {}; activeProductId = null;
+  document.getElementById('qty-panel').classList.remove('visible');
+  document.getElementById('order-bar').style.display = 'none';
+  applyLang();
+}
+
+/* ========== FOOD GRID ========== */
+function renderFoodGrid() {
+  const grid = document.getElementById('food-grid');
+  if (!products.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🍽️</div><p>${t('emptyMenu')}</p></div>`;
+    return;
+  }
+  grid.innerHTML = products.map(p => {
+    const sel = cart[p.id] > 0;
+    return `<div class="food-card ${sel ? 'selected' : ''}" id="fc-${p.id}" onclick="selectFood('${p.id}')">
+      <div class="check-badge">✓</div>
+      <div class="food-card-img">${p.photo ? `<img src="${p.photo}" alt="${p.name}">` : '🍛'}</div>
+      <div class="food-card-body">
+        <div class="food-card-name">${p.name}</div>
+        <div class="food-card-price">${fmt(p.price)} ${t('sum')}</div>
+        <div class="food-card-stock">${t('left')} ${p.qty} ${t('portions')}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectFood(id) {
+  activeProductId = id;
+  const p = products.find(x => x.id === id); if (!p) return;
+  document.getElementById('qty-name').textContent = p.name;
+  document.getElementById('qty-price-label').textContent = `${fmt(p.price)} ${t('perPortion')}`;
+  document.getElementById('qty-num').textContent = cart[id] > 0 ? cart[id] : 1;
+  document.getElementById('qty-panel').classList.add('visible');
+}
+
+function changeQty(delta) {
+  const p = products.find(x => x.id === activeProductId); if (!p) return;
+  const el = document.getElementById('qty-num');
+  el.textContent = Math.max(0, Math.min(parseInt(el.textContent) + delta, p.qty));
+}
+
+function confirmQty() {
+  if (!activeProductId) return;
+  const val = parseInt(document.getElementById('qty-num').textContent);
+  if (val === 0) delete cart[activeProductId];
+  else cart[activeProductId] = val;
+  const card = document.getElementById('fc-' + activeProductId);
+  if (card) card.classList.toggle('selected', val > 0);
+  updateOrderBar();
+  document.getElementById('qty-panel').classList.remove('visible');
+  activeProductId = null;
+}
+
+function updateOrderBar() {
+  const keys = Object.keys(cart).filter(k => cart[k] > 0);
+  const total = keys.reduce((s, k) => { const p = products.find(x => x.id === k); return s + (p ? p.price * cart[k] : 0); }, 0);
+  const summaryEl = document.getElementById('order-summary-text');
+  if (summaryEl) summaryEl.innerHTML = `${t('selectedPos')} <strong>${keys.length}</strong> ${t('positions')} · <strong>${fmt(total)} ${t('sum')}</strong>`;
+  document.getElementById('order-bar').style.display = keys.length ? 'block' : 'none';
+}
+
+function openOrderConfirm() {
+  const keys = Object.keys(cart).filter(k => cart[k] > 0); if (!keys.length) return;
+  let html = '<div class="detail-items">'; let total = 0;
+  keys.forEach(k => {
+    const p = products.find(x => x.id === k); if (!p) return;
+    const sub = p.price * cart[k]; total += sub;
+    html += `<div class="detail-item-row"><span>${p.name} × ${cart[k]}</span><span style="font-weight:700">${fmt(sub)} ${t('sum')}</span></div>`;
+  });
+  html += '</div>';
+  document.getElementById('confirm-items').innerHTML = html;
+  document.getElementById('confirm-total-row').innerHTML = `${t('total')} <span style="color:var(--green)">${fmt(total)} ${t('sum')}</span>`;
+  openModal('modal-confirm');
+}
+
+function placeOrder() {
+  const keys = Object.keys(cart).filter(k => cart[k] > 0);
+  let total = 0;
+  const items = keys.map(k => {
+    const p = products.find(x => x.id === k);
+    total += p.price * cart[k];
+    // Не сохраняем photo в заказ — берём по productId при отображении
+    return { productId: k, name: p.name, qty: cart[k], price: p.price };
+  });
+  const num = Math.floor(1000 + Math.random() * 9000);
+  const order = { id: Date.now().toString(), num, items, total, status: 'new', createdAt: new Date().toLocaleString('ru') };
+  const fresh = JSON.parse(localStorage.getItem('fo_orders') || '[]');
+  fresh.push(order); orders = fresh;
+  if (!safeSave('fo_orders', orders)) return; // ошибка показана внутри
+  closeModal('modal-confirm');
+  document.getElementById('modal-num-display').textContent = num;
+  document.getElementById('modal-number-desc').innerHTML = t('numberDesc').replace('\n', '<br>');
+  openModal('modal-number');
+}
+
+function resetUserOrder() {
+  cart = {}; activeProductId = null;
+  document.getElementById('qty-panel').classList.remove('visible');
+  document.getElementById('order-bar').style.display = 'none';
+  renderFoodGrid();
+}
+
+/* ========== ADMIN ========== */
+function adminTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', ['orders','inprogress','waiting','menu'][i] === tab));
+  document.getElementById('admin-orders-panel').style.display     = tab === 'orders'     ? '' : 'none';
+  document.getElementById('admin-inprogress-panel').style.display = tab === 'inprogress' ? '' : 'none';
+  document.getElementById('admin-waiting-panel').style.display    = tab === 'waiting'    ? '' : 'none';
+  document.getElementById('admin-menu-panel').style.display       = tab === 'menu'       ? '' : 'none';
+  if (tab === 'menu') renderAdminMenu();
+  else renderAdminOrders();
+}
+
+function renderAdminOrders() {
+  orders = JSON.parse(localStorage.getItem('fo_orders') || '[]');
+  const nw = orders.filter(o => o.status === 'new');
+  const ap = orders.filter(o => o.status === 'approved');
+  const wa = orders.filter(o => o.status === 'waiting');
+  const tabs = document.querySelectorAll('.tab');
+  if (tabs[0]) tabs[0].textContent = t('tabOrders') + (nw.length ? ` (${nw.length})` : '');
+  if (tabs[1]) tabs[1].textContent = t('tabInProgress') + (ap.length ? ` (${ap.length})` : '');
+  if (tabs[2]) tabs[2].textContent = t('tabWaiting') + (wa.length ? ` (${wa.length})` : '');
+  if (tabs[3]) tabs[3].textContent = t('tabMenu');
+  renderOrderList('admin-orders-list', nw);
+  renderOrderList('admin-inprogress-list', ap);
+  renderOrderList('admin-waiting-list', wa);
+}
+
+/* ========== ADMIN MENU MANAGEMENT ========== */
+let portionsProductId = null;
+
+function renderAdminMenu() {
+  products = JSON.parse(localStorage.getItem('fo_products') || '[]');
+  setText('title-menu-manage', t('titleMenuManage'));
+  const el = document.getElementById('admin-menu-list');
+  if (!products.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🍽️</div><p>${t('emptyMenu')}</p></div>`;
+    return;
+  }
+  el.innerHTML = products.map(p => `
+    <div class="order-item" style="flex-wrap:wrap;gap:12px;">
+      <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;">
+        <div style="width:52px;height:52px;border-radius:12px;overflow:hidden;background:var(--gray-100);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px;">
+          ${p.photo ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover;">` : '🍛'}
+        </div>
+        <div class="order-item-info">
+          <div class="order-item-title">${p.name}</div>
+          <div class="order-item-sub">${fmt(p.price)} ${t('sum')} · ${t('left')} <strong style="color:var(--green-dark)">${p.qty}</strong> ${t('portions')}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0;">
+        <button class="btn btn-outline" style="padding:8px 14px;font-size:13px;" onclick="openAddPortions('${p.id}')">${t('btnAddPortions')}</button>
+        <button class="btn" style="padding:8px 14px;font-size:13px;background:#fee2e2;color:#dc2626;border:none;" onclick="deleteProduct('${p.id}')">${t('btnDelete')}</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function deleteProduct(productId) {
+  products = JSON.parse(localStorage.getItem('fo_products') || '[]');
+  const p = products.find(x => x.id === productId);
+  if (!p) return;
+  if (!confirm(t('confirmDelete') + '\n' + p.name)) return;
+  products = products.filter(x => x.id !== productId);
+  safeSave('fo_products', products);
+  showToast(t('toastDeleted'));
+  renderAdminMenu();
+}
+
+function openAddPortions(productId) {
+  portionsProductId = productId;
+  products = JSON.parse(localStorage.getItem('fo_products') || '[]');
+  const p = products.find(x => x.id === productId);
+  if (!p) return;
+  setText('modal-portions-title', t('addPortionsTitle'));
+  setText('lbl-add-portions', t('lblAddPortions'));
+  setText('btn-cancel-portions', t('btnCancel'));
+  setText('btn-confirm-portions', t('btnConfirmPort'));
+  document.getElementById('portions-product-info').innerHTML = `
+    <div style="font-weight:700;font-size:16px;margin-bottom:8px;">${p.photo ? `<img src="${p.photo}" style="width:32px;height:32px;border-radius:8px;object-fit:cover;vertical-align:middle;margin-right:8px;">` : '🍛 '}${p.name}</div>
+    <div style="color:var(--gray-600);">${t('currentQty')} <strong style="color:var(--green-dark)">${p.qty}</strong> ${t('portions')}</div>
+  `;
+  document.getElementById('input-add-portions').value = '';
+  document.getElementById('input-add-portions').oninput = () => {
+    const add = parseInt(document.getElementById('input-add-portions').value) || 0;
+    const infoEl = document.getElementById('portions-will-be');
+    if (infoEl) infoEl.textContent = p.qty + add;
+  };
+  openModal('modal-add-portions');
+}
+
+function confirmAddPortions() {
+  const add = parseInt(document.getElementById('input-add-portions').value);
+  if (!add || add <= 0) { showToast(t('toastFillAll')); return; }
+  products = JSON.parse(localStorage.getItem('fo_products') || '[]');
+  const p = products.find(x => x.id === portionsProductId);
+  if (!p) return;
+  p.qty += add;
+  safeSave('fo_products', products);
+  closeModal('modal-add-portions');
+  showToast(t('toastPortionsAdded') + ` (${t('willBe')} ${p.qty} ${t('portions')})`);
+  renderAdminMenu();
+  portionsProductId = null;
+}
+
+function renderOrderList(id, list) {
+  const el = document.getElementById(id);
+  if (!list.length) { el.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>${t('emptyOrders')}</p></div>`; return; }
+  el.innerHTML = list.map(o => {
+    const statusClass = o.status === 'new' ? 'status-new' : o.status === 'approved' ? 'status-approved' : 'status-waiting';
+    const statusText  = o.status === 'new' ? t('statusNew') : o.status === 'approved' ? t('statusApproved') : t('statusWaiting');
+    return `<div class="order-item" onclick="openAdminDetail('${o.id}')">
+      <div class="order-num-badge">${o.num}</div>
+      <div class="order-item-info">
+        <div class="order-item-title">${t('orderNum')}${o.num}</div>
+        <div class="order-item-sub">${o.items.length} ${t('posCount')} · ${o.createdAt}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="order-item-total">${fmt(o.total)} ${t('sum')}</div>
+        <span class="status-badge ${statusClass}">${statusText}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openAdminDetail(orderId) {
+  orders = JSON.parse(localStorage.getItem('fo_orders') || '[]');
+  const o = orders.find(x => x.id === orderId); if (!o) return;
+  document.getElementById('detail-title').textContent = `${t('orderNum')}${o.num}`;
+  let html = '<div class="detail-items">';
+  o.items.forEach(it => {
+    const prod = products.find(x => x.id === it.productId);
+    const photo = prod ? prod.photo : '';
+    html += `<div class="detail-item-row">
+      ${photo ? `<img src="${photo}" style="width:36px;height:36px;border-radius:8px;object-fit:cover;margin-right:8px">` : '<span style="margin-right:8px">🍛</span>'}
+      <span style="flex:1">${it.name} × ${it.qty}</span>
+      <span style="font-weight:700">${fmt(it.price * it.qty)} ${t('sum')}</span>
+    </div>`;
+  });
+  html += `</div><div style="font-size:16px;font-weight:700;margin-top:8px">${t('total')} <span style="color:var(--green)">${fmt(o.total)} ${t('sum')}</span></div>`;
+  document.getElementById('detail-body').innerHTML = html;
+  const actions = document.getElementById('detail-actions');
+  actions.innerHTML = '';
+  const cb = document.createElement('button'); cb.className = 'btn btn-gray'; cb.textContent = t('btnClose'); cb.onclick = () => closeModal('modal-order-detail'); actions.appendChild(cb);
+  if (o.status === 'new') {
+    const ab = document.createElement('button'); ab.className = 'btn btn-green'; ab.textContent = t('btnApprove');
+    ab.onclick = () => { changeOrderStatus(orderId, 'approved'); closeModal('modal-order-detail'); showToast(t('toastApproved')); };
+    actions.appendChild(ab);
+  } else if (o.status === 'approved') {
+    const db = document.createElement('button'); db.className = 'btn btn-green'; db.textContent = t('btnDone');
+    db.onclick = () => startCompleteAnim(db, orderId);
+    actions.appendChild(db);
+  }
+  openModal('modal-order-detail');
+}
+
+function startCompleteAnim(btn, orderId) {
+  btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true;
+  setTimeout(() => { changeOrderStatus(orderId, 'waiting'); closeModal('modal-order-detail'); showToast(t('toastWaiting')); }, 4000);
+}
+
+function changeOrderStatus(orderId, status) {
+  orders = JSON.parse(localStorage.getItem('fo_orders') || '[]');
+  const o = orders.find(x => x.id === orderId);
+  if (o) { o.status = status; safeSave('fo_orders', orders); renderAdminOrders(); }
+}
+
+/* ========== ADD PRODUCT ========== */
+let photoDataUrl = '';
+function openAddProduct() {
+  photoDataUrl = '';
+  document.getElementById('photo-preview').innerHTML = '📷';
+  document.getElementById('prod-name').value = '';
+  document.getElementById('prod-price').value = '';
+  document.getElementById('prod-qty').value = '';
+  document.getElementById('photo-input').value = '';
+  applyLang();
+  openModal('modal-add-product');
+}
+
+function previewPhoto(input) {
+  const file = input.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      // Сжимаем до макс 400x400 и качество 0.6 — уменьшает размер в 10-20 раз
+      const MAX = 400;
+      let w = img.width, h = img.height;
+      if (w > h) { if (w > MAX) { h = h * MAX / w; w = MAX; } }
+      else        { if (h > MAX) { w = w * MAX / h; h = MAX; } }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      photoDataUrl = canvas.toDataURL('image/jpeg', 0.6);
+      document.getElementById('photo-preview').innerHTML = `<img src="${photoDataUrl}">`;
+    };
+    img.src = e.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+function publishProduct() {
+  const name  = document.getElementById('prod-name').value.trim();
+  const price = parseInt(document.getElementById('prod-price').value);
+  const qty   = parseInt(document.getElementById('prod-qty').value);
+  if (!name || !price || !qty) { showToast(t('toastFillAll')); return; }
+  products = JSON.parse(localStorage.getItem('fo_products') || '[]');
+  products.push({ id: Date.now().toString(), name, price, qty, photo: photoDataUrl });
+  if (!safeSave('fo_products', products)) return;
+  closeModal('modal-add-product');
+  showToast(t('toastPublished'));
+}
+
+/* ========== CASHIER ========== */
+function renderCashierList(filterNum) {
+  orders = JSON.parse(localStorage.getItem('fo_orders') || '[]');
+  let list = orders.filter(o => o.status === 'waiting');
+  if (filterNum) list = list.filter(o => String(o.num) === String(filterNum));
+  const el = document.getElementById('cashier-list');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">⏳</div><p>${filterNum ? t('orderNotFound') : t('emptyCashier')}</p></div>`;
+    return;
+  }
+  el.innerHTML = list.map(o =>
+    `<div class="order-item" onclick="openCashierDetail('${o.id}')">
+      <div class="order-num-badge">${o.num}</div>
+      <div class="order-item-info">
+        <div class="order-item-title">${t('orderNum')}${o.num}</div>
+        <div class="order-item-sub">${o.items.length} ${t('posCount')}</div>
+      </div>
+      <div class="order-item-total">${fmt(o.total)} ${t('sum')}</div>
+    </div>`
+  ).join('');
+}
+
+function cashierSearch() { renderCashierList(document.getElementById('cashier-search').value.trim()); }
+
+function openCashierDetail(orderId) {
+  const o = orders.find(x => x.id === orderId); if (!o) return;
+  document.getElementById('cashier-detail-title').textContent = `${t('orderNum')}${o.num}`;
+  let html = '<div class="detail-items">';
+  o.items.forEach(it => {
+    html += `<div class="detail-item-row"><span>${it.name} × ${it.qty}</span><span style="font-weight:700">${fmt(it.price * it.qty)} ${t('sum')}</span></div>`;
+  });
+  html += `</div><div style="font-size:17px;font-weight:700;margin-top:8px">${t('toPay')} <span style="color:var(--green)">${fmt(o.total)} ${t('sum')}</span></div>`;
+  document.getElementById('cashier-detail-body').innerHTML = html;
+  document.getElementById('cashier-pay-btn').textContent = t('btnPaid');
+  document.getElementById('cashier-pay-btn').onclick = () => {
+    orders = JSON.parse(localStorage.getItem('fo_orders') || '[]');
+    orders = orders.filter(x => x.id !== orderId);
+    localStorage.setItem('fo_orders', JSON.stringify(orders));
+    closeModal('modal-cashier-detail'); showToast(t('toastPaid')); renderCashierList();
+  };
+  openModal('modal-cashier-detail');
+}
+
+/* ========== SAFE STORAGE ========== */
+function safeSave(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    return true;
+  } catch (e) {
+    if (e.name === 'QuotaExceededError' || e.code === 22) {
+      // Пробуем очистить: удаляем старые выполненные заказы
+      try {
+        const orders = JSON.parse(localStorage.getItem('fo_orders') || '[]');
+        // Оставляем только активные заказы (не paid/done — у нас их нет, но страхуемся)
+        const trimmed = orders.slice(-20); // последние 20
+        localStorage.setItem('fo_orders', JSON.stringify(trimmed));
+        // Пробуем снова
+        localStorage.setItem(key, JSON.stringify(data));
+        showToast('⚠️ Память очищена, повторите действие');
+        return true;
+      } catch (e2) {
+        // Удаляем фото из продуктов как крайняя мера
+        try {
+          const prods = JSON.parse(localStorage.getItem('fo_products') || '[]');
+          prods.forEach(p => { p.photo = ''; });
+          localStorage.setItem('fo_products', JSON.stringify(prods));
+          localStorage.setItem(key, JSON.stringify(data));
+          showToast('⚠️ Фото товаров удалены для освобождения памяти');
+          products = prods;
+          return true;
+        } catch (e3) {
+          showToast('❌ Память переполнена. Очистите браузер.');
+          return false;
+        }
+      }
+    }
+    showToast('❌ Ошибка сохранения');
+    return false;
+  }
+}
+
+/* ========== UTILS ========== */
+function fmt(n) { return Number(n).toLocaleString('ru'); }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(ov => ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('open'); }));
+function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2800); }
+
+/* ========== POLL ========== */
+setInterval(() => {
+  if (currentUser?.role === 'admin') renderAdminOrders();
+  if (currentUser?.role === 'cashier') renderCashierList(document.getElementById('cashier-search').value.trim() || null);
+}, 4000);
+
+/* ========== INIT ========== */
+if (!products.length) {
+  products = [
+    { id: '1', name: 'Палав',    price: 15000, qty: 30,  photo: '' },
+    { id: '2', name: 'Лағмон',   price: 12000, qty: 20,  photo: '' },
+    { id: '3', name: 'Манту',    price: 18000, qty: 15,  photo: '' },
+    { id: '4', name: 'Самбӯса',  price:  5000, qty: 50,  photo: '' },
+    { id: '5', name: 'Шӯрбо',   price: 10000, qty: 25,  photo: '' },
+    { id: '6', name: 'Чой',      price:  2000, qty: 100, photo: '' },
+  ];
+  localStorage.setItem('fo_products', JSON.stringify(products));
+}
+
+// Initial language apply
+applyLang();
+</script>
+</body>
+</html>
